@@ -907,6 +907,15 @@
         "defaultNote": "Tăng thăng bằng và thư giãn cột sống",
         "defaultSeniorFriendly": false
       }
+    ],
+    "holidays": [
+      {
+        "id": "holiday-mx6gyctx",
+        "startDay": "sat",
+        "endDay": "sun",
+        "label": "Nghỉ đi xem Doomsday",
+        "layout": "vertical"
+      }
     ]
   },
   "gallerySection": {
