@@ -77,10 +77,45 @@ function initScheduleFilter() {
   const viewButtons = document.querySelectorAll<HTMLButtonElement>('[data-schedule-view]');
   const gridView = document.getElementById('schedule-view-grid');
   const listView = document.getElementById('schedule-view-list');
-  const gridRows = document.querySelectorAll<HTMLElement>('[data-grid-row]');
+  const gridRows = Array.from(document.querySelectorAll<HTMLTableRowElement>('[data-grid-row]'));
+  const holidayCells = Array.from(
+    document.querySelectorAll<HTMLTableCellElement>('[data-holiday-cell]')
+  ).sort((a, b) => Number(a.dataset.dayCol || 0) - Number(b.dataset.dayCol || 0));
   const gridCells = document.querySelectorAll<HTMLElement>('[data-grid-cell]');
   const cards = document.querySelectorAll<HTMLElement>('[data-schedule-card]');
   const slotGroups = document.querySelectorAll<HTMLElement>('[data-schedule-slot]');
+
+  // Keep rowspan holiday cells attached to the first visible row when period filters hide top rows
+  const syncHolidayCellsToVisibleRows = () => {
+    if (!holidayCells.length) return;
+    const visibleRows = gridRows.filter((row) => !row.classList.contains('hidden'));
+    if (!visibleRows.length) return;
+
+    const anchorRow = visibleRows[0];
+    const span = visibleRows.length;
+
+    holidayCells.forEach((cell) => {
+      cell.rowSpan = span;
+      if (cell.parentElement !== anchorRow) {
+        cell.remove();
+      }
+    });
+
+    holidayCells.forEach((cell) => {
+      const targetCol = Number(cell.dataset.dayCol || 0);
+      const rowCells = Array.from(
+        anchorRow.querySelectorAll<HTMLTableCellElement>('td[data-day-col]')
+      );
+      const nextCell = rowCells.find(
+        (td) => td !== cell && Number(td.dataset.dayCol || 0) > targetCol
+      );
+      if (nextCell) {
+        anchorRow.insertBefore(cell, nextCell);
+      } else {
+        anchorRow.appendChild(cell);
+      }
+    });
+  };
 
   // View style switcher (Default: Fanpage timetable grid <-> List cards)
   viewButtons.forEach((btn) => {
@@ -133,6 +168,7 @@ function initScheduleFilter() {
         else if (filter === 'afternoon') rowVisible = period === 'afternoon';
         row.classList.toggle('hidden', !rowVisible);
       });
+      syncHolidayCellsToVisibleRows();
 
       gridCells.forEach((cell) => {
         const isSenior = cell.dataset.senior === 'true';

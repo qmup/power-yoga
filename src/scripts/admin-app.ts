@@ -2,11 +2,23 @@ import type {
   CmsData,
   DayKey,
   GalleryLayout,
+  ScheduleHoliday,
   ScheduleSession,
   ScheduleSlot,
   SeniorBenefit,
   YogaClassTemplate,
 } from '../data/types';
+import {
+  DAY_FULL_LABELS,
+  findOverlappingHolidays,
+  formatHolidayDayRange,
+  getDayIndex,
+  getHolidayBlockCoveringCol,
+  getHolidayDaysSet,
+  normalizeAndCoalesceHolidays,
+  resolveHolidayBlocks,
+  sanitizeHolidays,
+} from '../lib/schedule-holidays';
 import { compressImageFile, formatBytes, type CompressedImageResult } from './admin-image-utils';
 import {
   buildPosterFilename,
@@ -56,6 +68,15 @@ const TABS: Array<{ id: TabId; label: string; desc: string }> = [
   { id: 'site', label: 'Liên hệ, Địa chỉ & SEO', desc: 'Hotline, Zalo, bản đồ, logo' },
 ];
 
+const HOLIDAY_PRESETS = [
+  'Ngày Văn Hoá Việt Nam',
+  'Nghỉ Tết Âm Lịch',
+  'Nghỉ Tết Dương Lịch',
+  'Nghỉ Lễ 30/4 – 1/5',
+  'Nghỉ Lễ Quốc Khánh 2/9',
+  'Nghỉ Giỗ Tổ Hùng Vương',
+];
+
 const state: {
   session: SessionInfo | null;
   data: CmsData | null;
@@ -69,6 +90,7 @@ const state: {
   isPublishing: boolean;
   lastPublishMsg: { text: string } | null;
   editingCell: { slotIdx: number; dayKey: DayKey } | null;
+  editingHoliday: { mode: 'create' } | { mode: 'edit'; id: string } | null;
   imagePickerCallback: ((publicPath: string) => void) | null;
   posterModalOpen: boolean;
   posterWeekStart: string;
@@ -93,6 +115,7 @@ const state: {
   isPublishing: false,
   lastPublishMsg: null,
   editingCell: null,
+  editingHoliday: null,
   imagePickerCallback: null,
   posterModalOpen: false,
   posterWeekStart: getDefaultMondayIso(),
@@ -586,6 +609,12 @@ function renderClassCatalogManager(d: CmsData): string {
 function renderScheduleTab(d: CmsData): string {
   const sec = d.scheduleSection;
   const catalog = ensureClassCatalog(d);
+  const holidays = sanitizeHolidays(sec.holidays).sort(
+    (a, b) => getDayIndex(a.startDay) - getDayIndex(b.startDay)
+  );
+  const holidayBlocks = resolveHolidayBlocks(holidays);
+  const holidayDaySet = getHolidayDaysSet(holidayBlocks);
+  const totalSlots = sec.slots.length;
 
   const subNav = `
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -634,9 +663,16 @@ function renderScheduleTab(d: CmsData): string {
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/8 pb-4">
           <div>
             <h2 class="font-display text-2xl font-semibold text-ink">Bảng thời khóa biểu trực quan</h2>
-            <p class="mt-0.5 text-xs text-ink-soft">Bấm trực tiếp vào từng ô (kể cả ô trống) để chọn bài tập từ danh mục, đổi giáo viên hoặc xóa lớp.</p>
+            <p class="mt-0.5 text-xs text-ink-soft">Bấm trực tiếp vào từng ô để chọn bài tập, hoặc tạo ngày nghỉ / lễ để gộp cột chữ đỏ chuẩn Fanpage.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-action="open-holiday-create"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-[#DC2626] transition hover:bg-[#DC2626] hover:text-white"
+            >
+              <span>+ Tạo ngày nghỉ / Lễ</span>
+            </button>
             <button
               type="button"
               data-action="open-poster-modal"
@@ -661,6 +697,58 @@ function renderScheduleTab(d: CmsData): string {
           </div>
         </div>
 
+        <!-- Holidays Strip -->
+        <div class="mt-4 rounded-2xl border ${
+          holidays.length ? 'border-red-200/80 bg-red-50/45' : 'border-ink/8 bg-ivory/65'
+        } px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold ${holidays.length ? 'text-[#DC2626]' : 'text-ink-soft'}">
+                ${holidays.length ? `Ngày nghỉ / Lễ trong tuần (${holidays.length})` : 'Ngày nghỉ / Lễ trong tuần'}
+              </span>
+              ${
+                holidays.length
+                  ? `<span class="text-[11px] text-ink-muted">· Lớp cũ của ngày nghỉ vẫn được giữ nguyên và tự hiện lại khi xóa ngày nghỉ.</span>`
+                  : `<span class="text-[11px] text-ink-muted">· Chưa có ngày nghỉ nào. Bấm "+ Tạo ngày nghỉ / Lễ" để gộp 1 ngày hoặc nhiều ngày liên tiếp (VD: Tết Âm Lịch).</span>`
+              }
+            </div>
+            ${
+              holidays.length
+                ? `<button type="button" data-action="clear-all-holidays" class="cursor-pointer text-[11px] font-semibold text-red-700 hover:underline">Xóa tất cả ngày nghỉ</button>`
+                : ''
+            }
+          </div>
+          ${
+            holidays.length
+              ? `<div class="mt-2.5 flex flex-wrap gap-2">
+                  ${holidays
+                    .map((h) => {
+                      const spanDays = getDayIndex(h.endDay) - getDayIndex(h.startDay) + 1;
+                      const rangeLabel = formatHolidayDayRange(h.startDay, h.endDay);
+                      return `
+                        <div class="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs shadow-2xs">
+                          <span class="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-ink">${esc(rangeLabel)}${spanDays > 1 ? ` · ${spanDays} ngày` : ''}</span>
+                          <span class="font-bold text-[#DC2626]">${esc(h.label)}</span>
+                          <button
+                            type="button"
+                            data-edit-holiday="${esc(h.id)}"
+                            class="cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-ink-soft hover:bg-cream hover:text-ink"
+                          >Sửa</button>
+                          <button
+                            type="button"
+                            data-delete-holiday="${esc(h.id)}"
+                            title="Xóa ngày nghỉ này"
+                            class="cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-bold text-red-600 hover:bg-red-50"
+                          >✕</button>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+              : ''
+          }
+        </div>
+
         <div class="mt-4 overflow-x-auto pb-2">
           <table class="w-full min-w-[920px] table-fixed border-separate border-spacing-1.5 text-center">
             <colgroup>
@@ -672,7 +760,16 @@ function renderScheduleTab(d: CmsData): string {
                 <th class="rounded-xl bg-cream px-2 py-2 text-xs font-semibold text-ink-soft">Khung giờ</th>
                 ${DAYS.map(
                   (day) => `
-                  <th class="rounded-xl bg-sage-dark px-2 py-2 text-xs font-semibold text-ivory">${day.full}</th>
+                  <th class="rounded-xl bg-sage-dark px-2 py-2 text-xs font-semibold text-ivory">
+                    <span class="inline-flex items-center justify-center gap-1.5">
+                      <span>${day.full}</span>
+                      ${
+                        holidayDaySet.has(day.key)
+                          ? '<span title="Ngày nghỉ / Lễ" class="inline-block h-2 w-2 rounded-full bg-red-300"></span>'
+                          : ''
+                      }
+                    </span>
+                  </th>
                 `
                 ).join('')}
               </tr>
@@ -718,7 +815,44 @@ function renderScheduleTab(d: CmsData): string {
                           >✕</button>
                         </div>
                       </td>
-                      ${DAYS.map((day) => {
+                      ${DAYS.map((day, colIdx) => {
+                        const holidayBlock = getHolidayBlockCoveringCol(holidayBlocks, colIdx);
+                        if (holidayBlock) {
+                          if (slotIdx === 0 && colIdx === holidayBlock.startCol) {
+                            const rangeText = formatHolidayDayRange(
+                              holidayBlock.startDay,
+                              holidayBlock.endDay
+                            );
+                            return `
+                              <td
+                                rowspan="${totalSlots}"
+                                colspan="${holidayBlock.colSpan}"
+                                class="rounded-2xl border border-red-200 bg-white p-0 align-middle shadow-2xs transition hover:border-red-400"
+                              >
+                                <button
+                                  type="button"
+                                  data-edit-holiday="${esc(holidayBlock.primaryId)}"
+                                  title="Bấm để chỉnh sửa hoặc xóa ngày nghỉ"
+                                  class="flex h-full min-h-[12rem] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl px-3 py-5 text-center transition hover:bg-red-50/35"
+                                >
+                                  <span class="whitespace-pre-line break-words font-sans font-bold leading-snug tracking-tight text-[#DC2626] ${
+                                    holidayBlock.colSpan >= 3
+                                      ? 'text-2xl sm:text-3xl'
+                                      : holidayBlock.colSpan === 2
+                                        ? 'text-xl sm:text-2xl'
+                                        : 'text-lg sm:text-[21px]'
+                                  }">${esc(holidayBlock.label)}</span>
+                                  <span class="rounded-full border border-red-200/80 bg-red-50/70 px-2.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">
+                                    ${esc(rangeText)}${holidayBlock.colSpan > 1 ? ` · Gộp ${holidayBlock.colSpan} cột` : ''}
+                                  </span>
+                                  <span class="text-[10px] font-medium text-ink-muted">Bấm để sửa / xóa</span>
+                                </button>
+                              </td>
+                            `;
+                          }
+                          return '';
+                        }
+
                         const sess = byDay.get(day.key);
                         if (!sess) {
                           return `
@@ -1554,6 +1688,121 @@ function renderSessionModal(): string {
   `;
 }
 
+function renderHolidayModal(): string {
+  const editing = state.editingHoliday;
+  if (!editing || !state.data) return '';
+  const holidays = sanitizeHolidays(state.data.scheduleSection.holidays);
+  const existing =
+    editing.mode === 'edit'
+      ? holidays.find((h) => h.id === editing.id)
+      : undefined;
+
+  const takenDays = getHolidayDaysSet(resolveHolidayBlocks(holidays));
+  const firstFreeDay = DAYS.find((d) => !takenDays.has(d.key))?.key || 'tue';
+
+  const startDay: DayKey = existing?.startDay || firstFreeDay;
+  const endDay: DayKey = existing?.endDay || startDay;
+  const label = existing?.label || '';
+  const spanDays = Math.max(1, getDayIndex(endDay) - getDayIndex(startDay) + 1);
+  const rangeSummary =
+    spanDays === 1
+      ? `Nghỉ 1 ngày (${formatHolidayDayRange(startDay, endDay)}) — gộp toàn bộ ca tập trong cột thành 1 ô lớn`
+      : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startDay, endDay)}) — tự động gộp ngang ${spanDays} cột & dọc toàn bộ ca tập`;
+
+  return `
+    <div id="holiday-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs">
+      <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-ink/10 bg-surface p-6 shadow-2xl">
+        <div class="flex items-start justify-between gap-3 border-b border-ink/8 pb-3">
+          <div>
+            <p class="text-xs font-semibold tracking-wider text-[#DC2626] uppercase">Lịch nghỉ / Ngày lễ</p>
+            <h3 class="mt-0.5 font-display text-2xl font-semibold text-ink">
+              ${existing ? 'Chỉnh sửa ngày nghỉ' : 'Tạo ngày nghỉ mới'}
+            </h3>
+          </div>
+          <button type="button" data-action="close-holiday-modal" class="cursor-pointer rounded-full bg-cream px-3 py-1 text-sm font-semibold text-ink hover:bg-beige">✕</button>
+        </div>
+
+        <form id="holiday-editor-form" class="mt-4 space-y-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block">
+              <span class="block text-xs font-semibold text-ink-soft mb-1">Từ thứ *</span>
+              <select
+                name="startDay"
+                class="w-full rounded-xl border border-ink/15 bg-ivory/60 px-3 py-2.5 text-sm font-medium text-ink focus:border-sage focus:bg-surface focus:outline-none"
+              >
+                ${DAYS.map(
+                  (d) => `<option value="${d.key}" ${d.key === startDay ? 'selected' : ''}>${d.full}</option>`
+                ).join('')}
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="block text-xs font-semibold text-ink-soft mb-1">Đến thứ *</span>
+              <select
+                name="endDay"
+                class="w-full rounded-xl border border-ink/15 bg-ivory/60 px-3 py-2.5 text-sm font-medium text-ink focus:border-sage focus:bg-surface focus:outline-none"
+              >
+                ${DAYS.map(
+                  (d) => `<option value="${d.key}" ${d.key === endDay ? 'selected' : ''}>${d.full}</option>`
+                ).join('')}
+              </select>
+            </label>
+          </div>
+
+          <div id="holiday-range-summary" class="rounded-2xl border border-red-200/80 bg-red-50/45 px-3.5 py-2.5 text-xs font-medium text-ink-soft">
+            ${esc(rangeSummary)}
+          </div>
+
+          <p id="holiday-overlap-warning" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"></p>
+
+          <label class="block">
+            <span class="block text-xs font-semibold text-ink-soft mb-1">Nội dung hiển thị trong ô nghỉ *</span>
+            <textarea
+              name="label"
+              rows="2"
+              required
+              placeholder="VD: Ngày Văn Hoá Việt Nam, Nghỉ Tết Âm Lịch..."
+              class="w-full rounded-xl border border-ink/15 bg-ivory/60 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626] placeholder:font-normal placeholder:text-ink-muted focus:border-sage focus:bg-surface focus:outline-none"
+            >${esc(label)}</textarea>
+            <span class="mt-1 block text-[11px] text-ink-muted">Chữ sẽ hiển thị màu đỏ in đậm, căn giữa ô lớn giống ảnh Fanpage. Có thể xuống dòng thủ công nếu muốn.</span>
+          </label>
+
+          <div>
+            <p class="text-[11px] font-semibold text-ink-muted mb-1.5">Gợi ý nhanh:</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${HOLIDAY_PRESETS.map(
+                (preset) => `
+                  <button
+                    type="button"
+                    data-pick-holiday-preset="${esc(preset)}"
+                    class="cursor-pointer rounded-full border border-ink/12 bg-cream px-2.5 py-1 text-[11px] font-medium text-ink-soft transition hover:border-red-300 hover:bg-red-50 hover:text-[#DC2626]"
+                  >${esc(preset)}</button>
+                `
+              ).join('')}
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-ink/8 bg-ivory/70 px-3.5 py-2.5 text-[11px] leading-relaxed text-ink-soft">
+            Các lớp tập đã xếp sẵn trong những ngày này <strong>không bị xóa mất</strong> — chỉ tạm ẩn khi hiển thị lịch và xuất ảnh Fanpage. Xóa ngày nghỉ sẽ tự khôi phục lại lịch bình thường.
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-4">
+            ${
+              existing
+                ? `<button type="button" data-action="delete-editing-holiday" class="cursor-pointer rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100">Xóa ngày nghỉ</button>`
+                : '<span></span>'
+            }
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="close-holiday-modal" class="cursor-pointer rounded-full border border-ink/15 px-4 py-2 text-xs font-semibold text-ink-soft hover:text-ink">Hủy</button>
+              <button type="submit" class="cursor-pointer rounded-full bg-[#DC2626] px-5 py-2 text-xs font-semibold text-white hover:bg-red-700">Lưu ngày nghỉ</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
 function renderImagePickerModal(): string {
   if (!state.imagePickerCallback) return '';
   const allItems = [
@@ -1980,6 +2229,7 @@ function renderDashboard(sess: SessionInfo, d: CmsData): string {
     </div>
 
     ${renderSessionModal()}
+    ${renderHolidayModal()}
     ${renderImagePickerModal()}
     ${renderPosterExportModal()}
     ${renderPasswordModal(sess)}
@@ -2597,6 +2847,150 @@ function bindDashboardEvents() {
     });
   });
 
+  // Open holiday editor (from holiday strip or merged holiday cell in timetable)
+  root.querySelectorAll<HTMLButtonElement>('[data-edit-holiday]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.editHoliday || '';
+      if (!id) return;
+      state.editingHoliday = { mode: 'edit', id };
+      renderApp();
+    });
+  });
+
+  // Quick-delete holiday from holiday strip
+  root.querySelectorAll<HTMLButtonElement>('[data-delete-holiday]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.deleteHoliday || '';
+      const current = sanitizeHolidays(d.scheduleSection.holidays);
+      const target = current.find((h) => h.id === id);
+      if (!target) return;
+      d.scheduleSection.holidays = current.filter((h) => h.id !== id);
+      markDirty();
+      renderApp();
+      showToast(`Đã xóa ngày nghỉ "${target.label}". Lịch tập bình thường đã được khôi phục.`, 'info');
+    });
+  });
+
+  // Holiday modal form logic
+  const holidayForm = document.getElementById('holiday-editor-form') as HTMLFormElement | null;
+  if (holidayForm && state.editingHoliday) {
+    const startSel = holidayForm.elements.namedItem('startDay') as HTMLSelectElement | null;
+    const endSel = holidayForm.elements.namedItem('endDay') as HTMLSelectElement | null;
+    const labelInput = holidayForm.elements.namedItem('label') as HTMLTextAreaElement | null;
+    const summaryEl = document.getElementById('holiday-range-summary');
+    const overlapEl = document.getElementById('holiday-overlap-warning');
+    const excludeId = state.editingHoliday.mode === 'edit' ? state.editingHoliday.id : undefined;
+
+    const refreshHolidayFormFeedback = () => {
+      if (!startSel || !endSel) return;
+      let startKey = startSel.value as DayKey;
+      let endKey = endSel.value as DayKey;
+
+      if (getDayIndex(endKey) < getDayIndex(startKey)) {
+        endKey = startKey;
+        endSel.value = startKey;
+      }
+
+      const spanDays = Math.max(1, getDayIndex(endKey) - getDayIndex(startKey) + 1);
+      if (summaryEl) {
+        summaryEl.textContent =
+          spanDays === 1
+            ? `Nghỉ 1 ngày (${formatHolidayDayRange(startKey, endKey)}) — gộp toàn bộ ca tập trong cột thành 1 ô lớn`
+            : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startKey, endKey)}) — tự động gộp ngang ${spanDays} cột & dọc toàn bộ ca tập`;
+      }
+
+      const overlaps = findOverlappingHolidays(
+        sanitizeHolidays(d.scheduleSection.holidays),
+        startKey,
+        endKey,
+        excludeId
+      );
+      if (overlapEl) {
+        if (overlaps.length > 0) {
+          const desc = overlaps
+            .map(
+              (o) =>
+                `${o.days.map((k) => DAY_FULL_LABELS[k]).join(', ')} (đang là "${o.holiday.label}")`
+            )
+            .join('; ');
+          overlapEl.textContent = `⚠ Trùng lịch nghỉ với: ${desc}. Vui lòng chọn ngày khác hoặc sửa ngày nghỉ cũ.`;
+          overlapEl.classList.remove('hidden');
+        } else {
+          overlapEl.classList.add('hidden');
+        }
+      }
+    };
+
+    startSel?.addEventListener('change', refreshHolidayFormFeedback);
+    endSel?.addEventListener('change', () => {
+      if (startSel && endSel && getDayIndex(endSel.value as DayKey) < getDayIndex(startSel.value as DayKey)) {
+        startSel.value = endSel.value;
+      }
+      refreshHolidayFormFeedback();
+    });
+    refreshHolidayFormFeedback();
+
+    holidayForm.querySelectorAll<HTMLButtonElement>('[data-pick-holiday-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (labelInput) {
+          labelInput.value = btn.dataset.pickHolidayPreset || '';
+          labelInput.focus();
+        }
+      });
+    });
+
+    holidayForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.editingHoliday || !startSel || !endSel || !labelInput) return;
+
+      const startDay = startSel.value as DayKey;
+      const endDay =
+        getDayIndex(endSel.value as DayKey) >= getDayIndex(startDay)
+          ? (endSel.value as DayKey)
+          : startDay;
+      const label = labelInput.value.trim();
+
+      if (!label) {
+        showToast('Vui lòng nhập nội dung ngày nghỉ.', 'error');
+        labelInput.focus();
+        return;
+      }
+
+      const current = sanitizeHolidays(d.scheduleSection.holidays);
+      const overlaps = findOverlappingHolidays(current, startDay, endDay, excludeId);
+      if (overlaps.length > 0) {
+        refreshHolidayFormFeedback();
+        showToast('Khoảng ngày này bị trùng với ngày nghỉ đã có. Vui lòng chọn ngày khác.', 'error');
+        return;
+      }
+
+      let nextList: ScheduleHoliday[];
+      if (state.editingHoliday.mode === 'edit') {
+        const editId = state.editingHoliday.id;
+        nextList = current.map((h) =>
+          h.id === editId ? { ...h, startDay, endDay, label } : h
+        );
+      } else {
+        const newHoliday: ScheduleHoliday = {
+          id: `holiday-${Date.now().toString(36)}`,
+          startDay,
+          endDay,
+          label,
+        };
+        nextList = [...current, newHoliday];
+      }
+
+      d.scheduleSection.holidays = normalizeAndCoalesceHolidays(nextList);
+      state.editingHoliday = null;
+      markDirty();
+      renderApp();
+      showToast(
+        `Đã lưu ngày nghỉ "${label}" (${formatHolidayDayRange(startDay, endDay)}).`,
+        'success'
+      );
+    });
+  }
+
   // Schedule cell modal form (with bi-directional Vi <-> En dropdown sync)
   const sessionForm = document.getElementById('session-editor-form') as HTMLFormElement | null;
   if (sessionForm && state.editingCell) {
@@ -2912,6 +3306,38 @@ function bindDashboardEvents() {
         case 'close-session-modal': {
           state.editingCell = null;
           renderApp();
+          break;
+        }
+        case 'open-holiday-create': {
+          state.editingHoliday = { mode: 'create' };
+          renderApp();
+          break;
+        }
+        case 'close-holiday-modal': {
+          state.editingHoliday = null;
+          renderApp();
+          break;
+        }
+        case 'delete-editing-holiday': {
+          if (state.editingHoliday?.mode !== 'edit') return;
+          const editId = state.editingHoliday.id;
+          const current = sanitizeHolidays(d.scheduleSection.holidays);
+          const target = current.find((h) => h.id === editId);
+          d.scheduleSection.holidays = current.filter((h) => h.id !== editId);
+          state.editingHoliday = null;
+          markDirty();
+          renderApp();
+          if (target) {
+            showToast(`Đã xóa ngày nghỉ "${target.label}". Lịch tập bình thường đã được khôi phục.`, 'info');
+          }
+          break;
+        }
+        case 'clear-all-holidays': {
+          if (!confirm('Xóa tất cả ngày nghỉ trong tuần này? (Các ca tập cũ sẽ tự hiển thị lại)')) return;
+          d.scheduleSection.holidays = [];
+          markDirty();
+          renderApp();
+          showToast('Đã xóa tất cả ngày nghỉ trong tuần.', 'info');
           break;
         }
         case 'open-poster-modal': {

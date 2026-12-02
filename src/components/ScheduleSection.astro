@@ -1,7 +1,16 @@
 ---
 import { CMS, SITE, WEEK_DAYS } from '../data/cms';
+import {
+  formatHolidayDayRange,
+  getHolidayBlockCoveringCol,
+  getHolidayDaysSet,
+  resolveHolidayBlocks,
+} from '../lib/schedule-holidays';
 
 const section = CMS.scheduleSection;
+const holidayBlocks = resolveHolidayBlocks(section.holidays);
+const holidayDaySet = getHolidayDaysSet(holidayBlocks);
+const totalSlots = section.slots.length;
 
 const filters = [
   { id: 'all', label: 'Tất cả ca tập' },
@@ -148,7 +157,7 @@ const filters = [
               </tr>
             </thead>
             <tbody>
-              {section.slots.map((slot) => {
+              {section.slots.map((slot, slotIdx) => {
                 const byDay = new Map(slot.sessions.map((s) => [s.dayKey, s]));
                 return (
                   <tr data-grid-row data-period={slot.period}>
@@ -159,12 +168,43 @@ const filters = [
                       </div>
                     </th>
 
-                    <!-- 7 Day Cells — Uniform Fixed Width & Height -->
-                    {WEEK_DAYS.map((day) => {
+                    <!-- 7 Day Cells (with merged holiday blocks spanning all slots & consecutive holiday days) -->
+                    {WEEK_DAYS.map((day, colIdx) => {
+                      const holidayBlock = getHolidayBlockCoveringCol(holidayBlocks, colIdx);
+                      if (holidayBlock) {
+                        if (slotIdx === 0 && colIdx === holidayBlock.startCol) {
+                          return (
+                            <td
+                              data-holiday-cell
+                              data-day-col={holidayBlock.startCol}
+                              data-holiday-colspan={holidayBlock.colSpan}
+                              rowspan={totalSlots}
+                              colspan={holidayBlock.colSpan}
+                              aria-label={`${formatHolidayDayRange(holidayBlock.startDay, holidayBlock.endDay)}: ${holidayBlock.label}`}
+                              class="rounded-2xl border border-ink/6 bg-surface px-3 py-5 text-center align-middle shadow-[0_6px_18px_-14px_rgba(36,31,27,0.22)]"
+                            >
+                              <p
+                                class:list={[
+                                  'whitespace-pre-line break-words font-sans font-bold leading-snug tracking-tight text-[#DC2626]',
+                                  holidayBlock.colSpan >= 3
+                                    ? 'text-2xl sm:text-4xl'
+                                    : holidayBlock.colSpan === 2
+                                      ? 'text-2xl sm:text-3xl'
+                                      : 'text-xl sm:text-[25px]',
+                                ]}
+                              >
+                                {holidayBlock.label}
+                              </p>
+                            </td>
+                          );
+                        }
+                        return null;
+                      }
+
                       const session = byDay.get(day.key);
                       if (!session) {
                         return (
-                          <td class="p-0 align-middle">
+                          <td data-day-col={colIdx} class="p-0 align-middle">
                             <div
                               aria-label={`${day.fullLabel} ${slot.time}: Chưa có lớp`}
                               class="flex h-[7.25rem] items-center justify-center rounded-2xl bg-surface/55 text-xs text-ink-muted/40"
@@ -176,7 +216,7 @@ const filters = [
                       }
 
                       return (
-                        <td class="p-0 align-middle">
+                        <td data-day-col={colIdx} class="p-0 align-middle">
                           <div
                             data-grid-cell
                             data-senior={String(session.seniorFriendly)}
@@ -227,7 +267,33 @@ const filters = [
     <!-- STYLE 2: DETAILED CARD LIST BY TIME SLOT (EXISTING VIEW PRESERVED)  -->
     <!-- =================================================================== -->
     <div id="schedule-view-list" class="mt-8 hidden space-y-6">
-      {section.slots.map((slot) => (
+      {holidayBlocks.length > 0 && (
+        <div class="rounded-[1.75rem] border border-red-200 bg-surface p-5 shadow-2xs sm:p-6">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-xs font-bold tracking-wide text-[#DC2626] uppercase">
+              Lịch nghỉ trong tuần
+            </span>
+            <p class="text-sm text-ink-soft">
+              Các lớp tập vào những ngày dưới đây sẽ tạm nghỉ:
+            </p>
+          </div>
+          <div class="mt-3.5 flex flex-wrap gap-2.5">
+            {holidayBlocks.map((block) => (
+              <div class="inline-flex items-center gap-2 rounded-2xl border border-red-200/80 bg-red-50/45 px-4 py-2 text-sm">
+                <span class="font-semibold text-ink">
+                  {formatHolidayDayRange(block.startDay, block.endDay)}:
+                </span>
+                <span class="font-bold text-[#DC2626]">{block.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {section.slots.map((slot) => {
+        const activeSessions = slot.sessions.filter((s) => !holidayDaySet.has(s.dayKey));
+        if (!activeSessions.length) return null;
+        return (
         <div
           data-schedule-slot
           class="rounded-[1.75rem] border border-ink/8 bg-surface p-5 shadow-2xs sm:p-7"
@@ -245,7 +311,7 @@ const filters = [
           </div>
 
           <div class="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {slot.sessions.map((session) => (
+            {activeSessions.map((session) => (
               <div
                 data-schedule-card
                 data-period={slot.period}
@@ -283,7 +349,8 @@ const filters = [
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
 
     <!-- Helper Banner -->

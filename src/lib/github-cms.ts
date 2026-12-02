@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CmsData } from '../data/types';
+import { sanitizeHolidays } from './schedule-holidays';
 
 const DATA_REPO_PATH = 'src/data/cms-data.json';
 const IMAGES_REPO_DIR = 'public/images';
@@ -179,6 +180,9 @@ export function validateCmsData(data: unknown): CmsData {
     if (!d[key] || typeof d[key] !== 'object') {
       throw new Error(`Thiếu mục dữ liệu bắt buộc: ${key}`);
     }
+  }
+  if (d.scheduleSection && d.scheduleSection.holidays !== undefined) {
+    d.scheduleSection.holidays = sanitizeHolidays(d.scheduleSection.holidays);
   }
   return d as CmsData;
 }

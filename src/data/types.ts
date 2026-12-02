@@ -189,6 +189,13 @@ export interface YogaClassTemplate {
   defaultSpecial?: boolean;
 }
 
+export interface ScheduleHoliday {
+  id: string;
+  startDay: DayKey;
+  endDay: DayKey;
+  label: string;
+}
+
 export interface ScheduleSectionContent {
   eyebrow: string;
   titleLine1: string;
@@ -200,6 +207,7 @@ export interface ScheduleSectionContent {
   bannerTitle: string;
   bannerDescription: string;
   classCatalog?: YogaClassTemplate[];
+  holidays?: ScheduleHoliday[];
   slots: ScheduleSlot[];
 }
 

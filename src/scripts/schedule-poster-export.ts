@@ -1,5 +1,10 @@
 import QRCode from 'qrcode';
 import type { CmsData, DayKey } from '../data/types';
+import {
+  getHolidayDaysSet,
+  resolveHolidayBlocks,
+  type ResolvedHolidayBlock,
+} from '../lib/schedule-holidays';
 
 export interface PosterExportOptions {
   /** ISO date string (YYYY-MM-DD) for Monday of the week */
@@ -133,6 +138,103 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
     lines.push(last);
   }
   return lines.slice(0, maxLines);
+}
+
+function wrapAllWords(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): { lines: string[]; overflowed: boolean } {
+  const paragraphs = text
+    .split(/\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const lines: string[] = [];
+  let overflowed = false;
+
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/);
+    let current = '';
+    for (const word of words) {
+      if (ctx.measureText(word).width > maxWidth) {
+        overflowed = true;
+      }
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+      }
+    }
+    if (current) lines.push(current);
+  }
+
+  return { lines, overflowed };
+}
+
+function drawHolidayBlockCard(
+  ctx: CanvasRenderingContext2D,
+  block: ResolvedHolidayBlock,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  // Single merged rounded white card matching the official fanpage poster
+  drawRoundedRect(ctx, x, y, w, h, 18);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(36, 31, 27, 0.04)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const label = block.label.trim();
+  if (!label) return;
+
+  const padX = Math.max(16, Math.min(36, Math.round(w * 0.085)));
+  const padY = Math.max(24, Math.min(48, Math.round(h * 0.07)));
+  const maxTextW = Math.max(40, w - padX * 2);
+  const maxTextH = Math.max(40, h - padY * 2);
+
+  const maxFont = block.colSpan === 1 ? 46 : block.colSpan === 2 ? 58 : 66;
+  const minFont = block.colSpan === 1 ? 20 : 24;
+
+  let chosenFont = minFont;
+  let chosenLines: string[] = [label];
+  let chosenLineStep = Math.round(minFont * 1.28);
+
+  for (let fs = maxFont; fs >= minFont; fs -= 2) {
+    ctx.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`;
+    const { lines, overflowed } = wrapAllWords(ctx, label, maxTextW);
+    const lineStep = Math.round(fs * 1.28);
+    const totalH = lines.length * lineStep;
+
+    if (!overflowed && totalH <= maxTextH) {
+      chosenFont = fs;
+      chosenLines = lines;
+      chosenLineStep = lineStep;
+      break;
+    }
+
+    if (fs === minFont) {
+      chosenFont = fs;
+      chosenLines = lines;
+      chosenLineStep = lineStep;
+    }
+  }
+
+  ctx.save();
+  ctx.fillStyle = '#E01818';
+  ctx.font = `700 ${chosenFont}px "Be Vietnam Pro", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const blockH = (chosenLines.length - 1) * chosenLineStep;
+  let cursorY = y + h / 2 - blockH / 2;
+  const centerX = x + w / 2;
+
+  for (const line of chosenLines) {
+    ctx.fillText(line, centerX, cursorY, maxTextW);
+    cursorY += chosenLineStep;
+  }
+  ctx.restore();
 }
 
 async function generateQrCanvas(url: string, size: number): Promise<HTMLCanvasElement | null> {
@@ -288,7 +390,7 @@ export async function renderSchedulePosterCanvas(
     ctx.fillText(labelText, x + dayColW / 2, headerY + headerH / 2 + 1, dayColW - 16);
   });
 
-  // 8. Time Slot Rows
+  // 8. Time Slot Rows + Merged Holiday Blocks
   const rowsTop = 232;
   const rowsBottom = options.showQrCodes ? 892 : 990;
   const availableH = rowsBottom - rowsTop;
@@ -296,6 +398,9 @@ export async function renderSchedulePosterCanvas(
   const rowGap = slotCount <= 6 ? 14 : 10;
   const rowH = Math.min(110, (availableH - rowGap * (slotCount - 1)) / slotCount);
   const compactScale = rowH < 88 ? rowH / 96 : 1;
+
+  const holidayBlocks = resolveHolidayBlocks(sec.holidays);
+  const holidayDaySet = getHolidayDaysSet(holidayBlocks);
 
   slots.forEach((slot, rowIdx) => {
     const y = rowsTop + rowIdx * (rowH + rowGap);
@@ -313,9 +418,11 @@ export async function renderSchedulePosterCanvas(
     ctx.textBaseline = 'middle';
     ctx.fillText(slot.time, leftMargin + timeColW / 2, pillY + pillH / 2 + 1, timeColW - 14);
 
-    // 7 Day cells
+    // 7 Day cells (skip columns covered by merged holiday blocks)
     const byDay = new Map(slot.sessions.map((s) => [s.dayKey, s]));
     DAY_COLUMNS.forEach((col, colIdx) => {
+      if (holidayDaySet.has(col.key)) return;
+
       const x = gridLeft + colIdx * (dayColW + colGap);
       const sess = byDay.get(col.key);
 
@@ -386,6 +493,16 @@ export async function renderSchedulePosterCanvas(
       }
     });
   });
+
+  // Draw merged holiday blocks spanning all rows & consecutive holiday columns
+  if (slots.length > 0 && holidayBlocks.length > 0) {
+    const mergedH = slots.length * rowH + (slots.length - 1) * rowGap;
+    for (const block of holidayBlocks) {
+      const bx = gridLeft + block.startCol * (dayColW + colGap);
+      const bw = block.colSpan * dayColW + (block.colSpan - 1) * colGap;
+      drawHolidayBlockCard(ctx, block, bx, rowsTop, bw, mergedH);
+    }
+  }
 
   // 9. Footer Divider
   if (options.showQrCodes) {
