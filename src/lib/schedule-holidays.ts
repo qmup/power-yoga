@@ -1,4 +1,4 @@
-import type { DayKey, ScheduleHoliday } from '../data/types';
+import type { DayKey, HolidayTextLayout, ScheduleHoliday } from '../data/types';
 
 export const DAY_KEY_ORDER: readonly DayKey[] = [
   'mon',
@@ -35,6 +35,38 @@ export interface ResolvedHolidayBlock {
   endDay: DayKey;
   days: DayKey[];
   label: string;
+  layout: HolidayTextLayout;
+}
+
+export function resolveHolidayLayout(value: unknown): HolidayTextLayout {
+  return value === 'horizontal' ? 'horizontal' : 'vertical';
+}
+
+/**
+ * Split holiday text into display lines based on chosen layout:
+ * - 'vertical' (default): 1 word per line (matches Fanpage poster style, e.g. Ngày / Văn / Hoá / Việt / Nam)
+ * - 'horizontal': preserve natural horizontal wording (and any manual line breaks)
+ */
+export function getHolidayDisplayLines(
+  label: string,
+  layout: HolidayTextLayout = 'vertical'
+): string[] {
+  const trimmed = label.trim();
+  if (!trimmed) return [];
+  if (layout === 'vertical') {
+    return trimmed.split(/\s+/).filter(Boolean);
+  }
+  return trimmed
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+export function formatHolidayDisplayText(
+  label: string,
+  layout: HolidayTextLayout = 'vertical'
+): string {
+  return getHolidayDisplayLines(label, layout).join('\n');
 }
 
 export function isValidDayKey(value: unknown): value is DayKey {
@@ -86,6 +118,7 @@ export function sanitizeHolidays(raw: unknown): ScheduleHoliday[] {
       startDay: DAY_KEY_ORDER[minIdx],
       endDay: DAY_KEY_ORDER[maxIdx],
       label,
+      layout: resolveHolidayLayout(rec.layout),
     });
   }
 
@@ -108,18 +141,24 @@ export function resolveHolidayBlocks(holidays?: ScheduleHoliday[]): ResolvedHoli
   const clean = sanitizeHolidays(holidays);
   if (!clean.length) return [];
 
-  const dayAssignments: Array<{ id: string; label: string; normLabel: string } | null> =
-    Array.from({ length: DAY_KEY_ORDER.length }, () => null);
+  const dayAssignments: Array<{
+    id: string;
+    label: string;
+    normLabel: string;
+    layout: HolidayTextLayout;
+  } | null> = Array.from({ length: DAY_KEY_ORDER.length }, () => null);
 
   for (const h of clean) {
     const startIdx = getDayIndex(h.startDay);
     const endIdx = getDayIndex(h.endDay);
     const normLabel = normalizeHolidayLabel(h.label);
+    const layout = resolveHolidayLayout(h.layout);
     for (let col = startIdx; col <= endIdx; col++) {
       dayAssignments[col] = {
         id: h.id,
         label: h.label,
         normLabel,
+        layout,
       };
     }
   }
@@ -160,6 +199,7 @@ export function resolveHolidayBlocks(holidays?: ScheduleHoliday[]): ResolvedHoli
       endDay: DAY_KEY_ORDER[endCol],
       days,
       label: current.label,
+      layout: current.layout,
     });
 
     col = endCol + 1;

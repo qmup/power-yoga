@@ -2,6 +2,7 @@ import type {
   CmsData,
   DayKey,
   GalleryLayout,
+  HolidayTextLayout,
   ScheduleHoliday,
   ScheduleSession,
   ScheduleSlot,
@@ -12,11 +13,13 @@ import {
   DAY_FULL_LABELS,
   findOverlappingHolidays,
   formatHolidayDayRange,
+  formatHolidayDisplayText,
   getDayIndex,
   getHolidayBlockCoveringCol,
   getHolidayDaysSet,
   normalizeAndCoalesceHolidays,
   resolveHolidayBlocks,
+  resolveHolidayLayout,
   sanitizeHolidays,
 } from '../lib/schedule-holidays';
 import { compressImageFile, formatBytes, type CompressedImageResult } from './admin-image-utils';
@@ -841,7 +844,7 @@ function renderScheduleTab(d: CmsData): string {
                                       : holidayBlock.colSpan === 2
                                         ? 'text-xl sm:text-2xl'
                                         : 'text-lg sm:text-[21px]'
-                                  }">${esc(holidayBlock.label)}</span>
+                                  }">${esc(formatHolidayDisplayText(holidayBlock.label, holidayBlock.layout))}</span>
                                   <span class="rounded-full border border-red-200/80 bg-red-50/70 px-2.5 py-0.5 text-[10.5px] font-semibold text-ink-soft">
                                     ${esc(rangeText)}${holidayBlock.colSpan > 1 ? ` · Gộp ${holidayBlock.colSpan} cột` : ''}
                                   </span>
@@ -1703,11 +1706,12 @@ function renderHolidayModal(): string {
   const startDay: DayKey = existing?.startDay || firstFreeDay;
   const endDay: DayKey = existing?.endDay || startDay;
   const label = existing?.label || '';
+  const layout: HolidayTextLayout = resolveHolidayLayout(existing?.layout);
   const spanDays = Math.max(1, getDayIndex(endDay) - getDayIndex(startDay) + 1);
   const rangeSummary =
     spanDays === 1
-      ? `Nghỉ 1 ngày (${formatHolidayDayRange(startDay, endDay)}) — gộp toàn bộ ca tập trong cột thành 1 ô lớn`
-      : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startDay, endDay)}) — tự động gộp ngang ${spanDays} cột & dọc toàn bộ ca tập`;
+      ? `Nghỉ 1 ngày (${formatHolidayDayRange(startDay, endDay)})`
+      : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startDay, endDay)})`;
 
   return `
     <div id="holiday-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs">
@@ -1764,8 +1768,41 @@ function renderHolidayModal(): string {
               placeholder="VD: Ngày Văn Hoá Việt Nam, Nghỉ Tết Âm Lịch..."
               class="w-full rounded-xl border border-ink/15 bg-ivory/60 px-3.5 py-2.5 text-sm font-semibold text-[#DC2626] placeholder:font-normal placeholder:text-ink-muted focus:border-sage focus:bg-surface focus:outline-none"
             >${esc(label)}</textarea>
-            <span class="mt-1 block text-[11px] text-ink-muted">Chữ sẽ hiển thị màu đỏ in đậm, căn giữa ô lớn giống ảnh Fanpage. Có thể xuống dòng thủ công nếu muốn.</span>
+            <span class="mt-1 block text-[11px] text-ink-muted">Chữ hiển thị màu đỏ in đậm, căn giữa ô nghỉ giống mẫu Fanpage.</span>
           </label>
+
+          <div>
+            <span class="block text-xs font-semibold text-ink-soft mb-1.5">Kiểu hiển thị nội dung</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-ink/15 bg-ivory/60 px-3 py-2.5 transition has-[:checked]:border-[#DC2626] has-[:checked]:bg-red-50/60">
+                <input
+                  type="radio"
+                  name="layout"
+                  value="vertical"
+                  ${layout === 'vertical' ? 'checked' : ''}
+                  class="mt-0.5 accent-[#DC2626]"
+                />
+                <span class="block">
+                  <span class="block text-xs font-semibold text-ink">Dọc (mỗi dòng 1 từ)</span>
+                  <span class="mt-0.5 block text-[11px] text-ink-muted">VD: Ngày / Văn / Hoá...</span>
+                </span>
+              </label>
+
+              <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-ink/15 bg-ivory/60 px-3 py-2.5 transition has-[:checked]:border-[#DC2626] has-[:checked]:bg-red-50/60">
+                <input
+                  type="radio"
+                  name="layout"
+                  value="horizontal"
+                  ${layout === 'horizontal' ? 'checked' : ''}
+                  class="mt-0.5 accent-[#DC2626]"
+                />
+                <span class="block">
+                  <span class="block text-xs font-semibold text-ink">Ngang (tự xuống dòng)</span>
+                  <span class="mt-0.5 block text-[11px] text-ink-muted">Hiển thị liền theo chiều ngang</span>
+                </span>
+              </label>
+            </div>
+          </div>
 
           <div>
             <p class="text-[11px] font-semibold text-ink-muted mb-1.5">Gợi ý nhanh:</p>
@@ -2895,8 +2932,8 @@ function bindDashboardEvents() {
       if (summaryEl) {
         summaryEl.textContent =
           spanDays === 1
-            ? `Nghỉ 1 ngày (${formatHolidayDayRange(startKey, endKey)}) — gộp toàn bộ ca tập trong cột thành 1 ô lớn`
-            : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startKey, endKey)}) — tự động gộp ngang ${spanDays} cột & dọc toàn bộ ca tập`;
+            ? `Nghỉ 1 ngày (${formatHolidayDayRange(startKey, endKey)})`
+            : `Nghỉ ${spanDays} ngày liên tiếp (${formatHolidayDayRange(startKey, endKey)})`;
       }
 
       const overlaps = findOverlappingHolidays(
@@ -2949,6 +2986,8 @@ function bindDashboardEvents() {
           ? (endSel.value as DayKey)
           : startDay;
       const label = labelInput.value.trim();
+      const layoutRadio = holidayForm.querySelector<HTMLInputElement>('input[name="layout"]:checked');
+      const layout: HolidayTextLayout = resolveHolidayLayout(layoutRadio?.value);
 
       if (!label) {
         showToast('Vui lòng nhập nội dung ngày nghỉ.', 'error');
@@ -2968,7 +3007,7 @@ function bindDashboardEvents() {
       if (state.editingHoliday.mode === 'edit') {
         const editId = state.editingHoliday.id;
         nextList = current.map((h) =>
-          h.id === editId ? { ...h, startDay, endDay, label } : h
+          h.id === editId ? { ...h, startDay, endDay, label, layout } : h
         );
       } else {
         const newHoliday: ScheduleHoliday = {
@@ -2976,6 +3015,7 @@ function bindDashboardEvents() {
           startDay,
           endDay,
           label,
+          layout,
         };
         nextList = [...current, newHoliday];
       }

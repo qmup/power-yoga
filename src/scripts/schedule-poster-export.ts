@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import type { CmsData, DayKey } from '../data/types';
 import {
   getHolidayDaysSet,
+  getHolidayDisplayLines,
   resolveHolidayBlocks,
   type ResolvedHolidayBlock,
 } from '../lib/schedule-holidays';
@@ -193,17 +194,46 @@ function drawHolidayBlockCard(
   const maxTextW = Math.max(40, w - padX * 2);
   const maxTextH = Math.max(40, h - padY * 2);
 
-  const maxFont = block.colSpan === 1 ? 46 : block.colSpan === 2 ? 58 : 66;
+  const isVertical = block.layout !== 'horizontal';
+  const maxFont = isVertical
+    ? block.colSpan === 1
+      ? 52
+      : block.colSpan === 2
+        ? 62
+        : 70
+    : block.colSpan === 1
+      ? 46
+      : block.colSpan === 2
+        ? 58
+        : 66;
   const minFont = block.colSpan === 1 ? 20 : 24;
 
+  const verticalLines = isVertical ? getHolidayDisplayLines(label, 'vertical') : [];
+
   let chosenFont = minFont;
-  let chosenLines: string[] = [label];
+  let chosenLines: string[] = isVertical && verticalLines.length ? verticalLines : [label];
   let chosenLineStep = Math.round(minFont * 1.28);
 
   for (let fs = maxFont; fs >= minFont; fs -= 2) {
     ctx.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`;
-    const { lines, overflowed } = wrapAllWords(ctx, label, maxTextW);
-    const lineStep = Math.round(fs * 1.28);
+    let lines: string[];
+    let overflowed = false;
+
+    if (isVertical) {
+      lines = verticalLines;
+      for (const word of lines) {
+        if (ctx.measureText(word).width > maxTextW) {
+          overflowed = true;
+          break;
+        }
+      }
+    } else {
+      const wrapped = wrapAllWords(ctx, label, maxTextW);
+      lines = wrapped.lines;
+      overflowed = wrapped.overflowed;
+    }
+
+    const lineStep = Math.round(fs * (isVertical ? 1.32 : 1.28));
     const totalH = lines.length * lineStep;
 
     if (!overflowed && totalH <= maxTextH) {

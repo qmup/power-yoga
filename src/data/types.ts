@@ -189,11 +189,14 @@ export interface YogaClassTemplate {
   defaultSpecial?: boolean;
 }
 
+export type HolidayTextLayout = 'vertical' | 'horizontal';
+
 export interface ScheduleHoliday {
   id: string;
   startDay: DayKey;
   endDay: DayKey;
   label: string;
+  layout?: HolidayTextLayout;
 }
 
 export interface ScheduleSectionContent {

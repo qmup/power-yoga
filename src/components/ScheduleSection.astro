@@ -2,6 +2,7 @@
 import { CMS, SITE, WEEK_DAYS } from '../data/cms';
 import {
   formatHolidayDayRange,
+  formatHolidayDisplayText,
   getHolidayBlockCoveringCol,
   getHolidayDaysSet,
   resolveHolidayBlocks,
@@ -193,7 +194,7 @@ const filters = [
                                       : 'text-xl sm:text-[25px]',
                                 ]}
                               >
-                                {holidayBlock.label}
+                                {formatHolidayDisplayText(holidayBlock.label, holidayBlock.layout)}
                               </p>
                             </td>
                           );
