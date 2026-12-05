@@ -26,6 +26,8 @@ import { compressImageFile, formatBytes, type CompressedImageResult } from './ad
 import {
   buildPosterFilename,
   getDefaultMondayIso,
+  POSTER_H,
+  POSTER_W,
   renderSchedulePosterCanvas,
 } from './schedule-poster-export';
 
@@ -80,6 +82,8 @@ const HOLIDAY_PRESETS = [
   'Nghỉ Giỗ Tổ Hùng Vương',
 ];
 
+type CatalogSortMode = 'en-asc' | 'en-desc' | 'vi-asc' | 'vi-desc';
+
 const state: {
   session: SessionInfo | null;
   data: CmsData | null;
@@ -89,6 +93,7 @@ const state: {
   activeTab: TabId;
   scheduleSubTab: 'grid' | 'catalog';
   catalogSearch: string;
+  catalogSort: CatalogSortMode;
   isDirty: boolean;
   isPublishing: boolean;
   lastPublishMsg: { text: string } | null;
@@ -114,6 +119,7 @@ const state: {
   activeTab: 'schedule',
   scheduleSubTab: 'grid',
   catalogSearch: '',
+  catalogSort: 'en-asc',
   isDirty: false,
   isPublishing: false,
   lastPublishMsg: null,
@@ -446,6 +452,23 @@ function imageControl(label: string, path: string, currentImage: string, opts: {
 // TAB RENDERERS
 // =========================================================================
 
+function compareCatalogTemplates(a: YogaClassTemplate, b: YogaClassTemplate, mode: CatalogSortMode = 'en-asc'): number {
+  const aEn = (a.titleEn || a.titleVi || '').trim();
+  const bEn = (b.titleEn || b.titleVi || '').trim();
+  const aVi = (a.titleVi || a.titleEn || '').trim();
+  const bVi = (b.titleVi || b.titleEn || '').trim();
+
+  if (mode === 'en-asc' || mode === 'en-desc') {
+    const cmp = aEn.localeCompare(bEn, 'en', { sensitivity: 'base', numeric: true }) ||
+      aVi.localeCompare(bVi, 'vi', { sensitivity: 'base', numeric: true });
+    return mode === 'en-asc' ? cmp : -cmp;
+  }
+
+  const cmp = aVi.localeCompare(bVi, 'vi', { sensitivity: 'base', numeric: true }) ||
+    aEn.localeCompare(bEn, 'en', { sensitivity: 'base', numeric: true });
+  return mode === 'vi-asc' ? cmp : -cmp;
+}
+
 function renderClassCatalogManager(d: CmsData): string {
   const catalog = ensureClassCatalog(d);
   const query = state.catalogSearch.trim().toLowerCase();
@@ -458,7 +481,8 @@ function renderClassCatalogManager(d: CmsData): string {
         item.titleEn.toLowerCase().includes(query) ||
         (item.defaultNote || '').toLowerCase().includes(query)
       );
-    });
+    })
+    .sort((a, b) => compareCatalogTemplates(a.item, b.item, state.catalogSort));
 
   // Count usage of each template across schedule slots
   const usageCount = (item: YogaClassTemplate) => {
@@ -526,13 +550,25 @@ function renderClassCatalogManager(d: CmsData): string {
             <h3 class="font-display text-2xl font-semibold text-ink">Danh sách bài tập đã lưu (${catalog.length} lớp)</h3>
             <p class="mt-0.5 text-xs text-ink-soft">Chỉnh sửa trực tiếp tên tiếng Việt, tiếng Anh hoặc ghi chú mặc định bên dưới.</p>
           </div>
-          <input
-            type="search"
-            id="catalog-search-input"
-            value="${esc(state.catalogSearch)}"
-            placeholder="Tìm nhanh bài tập..."
-            class="w-full rounded-full border border-ink/15 bg-ivory/70 px-4 py-2 text-xs text-ink focus:border-sage focus:bg-surface focus:outline-none sm:w-64"
-          />
+          <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <select
+              id="catalog-sort-select"
+              aria-label="Sắp xếp danh sách bài tập"
+              class="rounded-full border border-ink/15 bg-ivory/70 px-3.5 py-2 text-xs font-medium text-ink focus:border-sage focus:bg-surface focus:outline-none"
+            >
+              <option value="en-asc" ${state.catalogSort === 'en-asc' ? 'selected' : ''}>Sắp xếp: Tiếng Anh (A → Z)</option>
+              <option value="en-desc" ${state.catalogSort === 'en-desc' ? 'selected' : ''}>Sắp xếp: Tiếng Anh (Z → A)</option>
+              <option value="vi-asc" ${state.catalogSort === 'vi-asc' ? 'selected' : ''}>Sắp xếp: Tiếng Việt (A → Z)</option>
+              <option value="vi-desc" ${state.catalogSort === 'vi-desc' ? 'selected' : ''}>Sắp xếp: Tiếng Việt (Z → A)</option>
+            </select>
+            <input
+              type="search"
+              id="catalog-search-input"
+              value="${esc(state.catalogSearch)}"
+              placeholder="Tìm nhanh bài tập..."
+              class="w-full rounded-full border border-ink/15 bg-ivory/70 px-4 py-2 text-xs text-ink focus:border-sage focus:bg-surface focus:outline-none sm:w-56"
+            />
+          </div>
         </div>
 
         ${
@@ -1586,7 +1622,8 @@ function renderSessionModal(): string {
                   class="w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-sm font-medium text-ink focus:border-sage focus:outline-none"
                 >
                   <option value="" ${selectedId === '' ? 'selected' : ''}>-- Chọn bài tập tiếng Việt --</option>
-                  ${catalog
+                  ${[...catalog]
+                    .sort((a, b) => compareCatalogTemplates(a, b, 'en-asc'))
                     .map(
                       (c) => `<option value="${esc(c.id)}" ${selectedId === c.id ? 'selected' : ''}>${esc(c.titleVi)}</option>`
                     )
@@ -1602,7 +1639,8 @@ function renderSessionModal(): string {
                   class="w-full rounded-xl border border-ink/15 bg-surface px-3 py-2.5 text-sm italic text-ink-soft focus:border-sage focus:outline-none"
                 >
                   <option value="" ${selectedId === '' ? 'selected' : ''}>-- Chọn tên tiếng Anh --</option>
-                  ${catalog
+                  ${[...catalog]
+                    .sort((a, b) => compareCatalogTemplates(a, b, 'en-asc'))
                     .map(
                       (c) => `<option value="${esc(c.id)}" ${selectedId === c.id ? 'selected' : ''}>${esc(c.titleEn || c.titleVi)}</option>`
                     )
@@ -2363,7 +2401,7 @@ function renderPosterExportModal(): string {
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/8 px-5 py-4 sm:px-6">
           <div>
             <h3 class="font-display text-2xl font-semibold text-ink">Xuất ảnh Lịch Tập Tuần (Chuẩn Fanpage)</h3>
-            <p class="text-xs text-ink-soft">Ảnh độ phân giải HD 1920×1080 kèm sẵn logo, 2 mã QR quét được và thông tin liên hệ.</p>
+            <p class="text-xs text-ink-soft">Ảnh chất lượng 2K (${POSTER_W}×${POSTER_H}), font Urbanist, kèm sẵn logo, 2 mã QR quét được và thông tin liên hệ.</p>
           </div>
           <button type="button" data-action="close-poster-modal" class="cursor-pointer rounded-full bg-cream px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-beige">✕</button>
         </div>
@@ -2433,7 +2471,7 @@ function renderPosterExportModal(): string {
               data-action="download-poster-png"
               class="cursor-pointer rounded-full bg-sage-dark px-5 py-2.5 text-xs font-semibold text-ivory shadow-sm transition hover:bg-sage"
             >
-              ↓ Tải ảnh PNG (1920×1080)
+              ↓ Tải ảnh PNG 2K (${POSTER_W}×${POSTER_H})
             </button>
           </div>
         </div>
@@ -2786,7 +2824,15 @@ function bindDashboardEvents() {
     });
   });
 
-  // Class catalog search & inline editing
+  // Class catalog search, sort & inline editing
+  const catalogSortSelect = document.getElementById('catalog-sort-select') as HTMLSelectElement | null;
+  if (catalogSortSelect) {
+    catalogSortSelect.addEventListener('change', () => {
+      state.catalogSort = (catalogSortSelect.value as CatalogSortMode) || 'en-asc';
+      renderApp();
+    });
+  }
+
   const catalogSearchInput = document.getElementById('catalog-search-input') as HTMLInputElement | null;
   if (catalogSearchInput) {
     catalogSearchInput.addEventListener('input', () => {
@@ -3405,7 +3451,7 @@ function bindDashboardEvents() {
           link.download = filename;
           link.href = canvas.toDataURL('image/png');
           link.click();
-          showToast(`Đã tải xuống ảnh "${filename}" (1920×1080).`, 'success');
+          showToast(`Đã tải xuống ảnh 2K "${filename}" (${canvas.width}×${canvas.height}).`, 'success');
           break;
         }
         case 'copy-poster-png': {

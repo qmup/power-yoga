@@ -20,8 +20,12 @@ export interface PosterExportOptions {
   logoSrc: string;
 }
 
-const POSTER_W = 1920;
-const POSTER_H = 1080;
+const BASE_W = 1920;
+const BASE_H = 1080;
+export const POSTER_W = 2560;
+export const POSTER_H = 1440;
+const POSTER_SCALE = POSTER_W / BASE_W;
+const POSTER_FONT = '"Urbanist", "Be Vietnam Pro", system-ui, sans-serif';
 
 const DAY_COLUMNS: Array<{ key: DayKey; label: string }> = [
   { key: 'mon', label: 'T.Hai' },
@@ -215,7 +219,7 @@ function drawHolidayBlockCard(
   let chosenLineStep = Math.round(minFont * 1.28);
 
   for (let fs = maxFont; fs >= minFont; fs -= 2) {
-    ctx.font = `700 ${fs}px "Be Vietnam Pro", system-ui, sans-serif`;
+    ctx.font = `700 ${fs}px ${POSTER_FONT}`;
     let lines: string[];
     let overflowed = false;
 
@@ -252,7 +256,7 @@ function drawHolidayBlockCard(
 
   ctx.save();
   ctx.fillStyle = '#E01818';
-  ctx.font = `700 ${chosenFont}px "Be Vietnam Pro", system-ui, sans-serif`;
+  ctx.font = `700 ${chosenFont}px ${POSTER_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -336,9 +340,23 @@ export async function renderSchedulePosterCanvas(
   data: CmsData,
   options: PosterExportOptions
 ): Promise<HTMLCanvasElement> {
-  // Ensure web fonts (Cormorant Garamond & Be Vietnam Pro) are loaded before painting
-  if (document.fonts && document.fonts.ready) {
-    await document.fonts.ready;
+  // Explicitly load Urbanist (latin + latin-ext) and Be Vietnam Pro (vietnamese fallback) before painting
+  if (document.fonts) {
+    const sample = 'Lịch Tập Tuần Power Yoga 05:00 ĐƠƯ ăđơư ệộ';
+    await Promise.allSettled([
+      document.fonts.load('400 24px "Urbanist"', sample),
+      document.fonts.load('500 24px "Urbanist"', sample),
+      document.fonts.load('600 24px "Urbanist"', sample),
+      document.fonts.load('700 72px "Urbanist"', sample),
+      document.fonts.load('italic 500 20px "Urbanist"', sample),
+      document.fonts.load('500 24px "Be Vietnam Pro"', sample),
+      document.fonts.load('600 24px "Be Vietnam Pro"', sample),
+      document.fonts.load('700 24px "Be Vietnam Pro"', sample),
+      document.fonts.load('italic 500 20px "Be Vietnam Pro"', sample),
+    ]);
+    if (document.fonts.ready) {
+      await document.fonts.ready;
+    }
   }
 
   const canvas = document.createElement('canvas');
@@ -347,28 +365,32 @@ export async function renderSchedulePosterCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ Canvas 2D.');
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(POSTER_SCALE, POSTER_SCALE);
+
   const sec = data.scheduleSection;
   const site = data.site;
   const slots = sec.slots;
 
   // 1. Background (warm off-white linen matching official fanpage poster)
   ctx.fillStyle = '#F3F0E9';
-  ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+  ctx.fillRect(0, 0, BASE_W, BASE_H);
 
   // 2. Subtitle pale horizontal ribbon across the canvas (under title & logo)
   ctx.fillStyle = '#E8E4DC';
-  ctx.fillRect(0, 102, POSTER_W, 34);
+  ctx.fillRect(0, 102, BASE_W, 34);
 
   // 3. Top-left Poster Title ("Lịch Tập Tuần")
   ctx.fillStyle = '#2B2824';
-  ctx.font = '700 80px "Cormorant Garamond", Georgia, serif';
+  ctx.font = `700 72px ${POSTER_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(sec.posterTitle || 'Lịch Tập Tuần', 88, 79);
 
   // 4. Subtitle text inside the ribbon
   ctx.fillStyle = '#4B463F';
-  ctx.font = '500 22px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = `600 21px ${POSTER_FONT}`;
   ctx.textBaseline = 'middle';
   const subtitleUpper = (sec.posterSubtitle || '').toUpperCase();
   ctx.fillText(subtitleUpper, 88, 120, 1460);
@@ -381,7 +403,7 @@ export async function renderSchedulePosterCanvas(
     const ratio = Math.min(maxLogoW / logoImg.naturalWidth, maxLogoH / logoImg.naturalHeight);
     const drawW = logoImg.naturalWidth * ratio;
     const drawH = logoImg.naturalHeight * ratio;
-    const drawX = POSTER_W - 88 - drawW;
+    const drawX = BASE_W - 88 - drawW;
     const drawY = 10 + (maxLogoH - drawH) / 2;
     ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
   }
@@ -393,7 +415,7 @@ export async function renderSchedulePosterCanvas(
   const timeGap = 16;
   const colGap = 14;
   const gridLeft = leftMargin + timeColW + timeGap;
-  const gridWidth = POSTER_W - rightMargin - gridLeft;
+  const gridWidth = BASE_W - rightMargin - gridLeft;
   const dayColW = (gridWidth - colGap * 6) / 7;
 
   // 7. Day Header Pills (7 olive-sage rounded bars)
@@ -414,7 +436,7 @@ export async function renderSchedulePosterCanvas(
     }
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '500 21px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.font = `600 21px ${POSTER_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(labelText, x + dayColW / 2, headerY + headerH / 2 + 1, dayColW - 16);
@@ -443,7 +465,7 @@ export async function renderSchedulePosterCanvas(
     ctx.fill();
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `500 ${Math.round(20 * compactScale)}px "Be Vietnam Pro", system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(20 * compactScale)}px ${POSTER_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(slot.time, leftMargin + timeColW / 2, pillY + pillH / 2 + 1, timeColW - 14);
@@ -478,15 +500,15 @@ export async function renderSchedulePosterCanvas(
 
       // Measure & stack text lines cleanly centered inside card
       const maxTextW = dayColW - 18;
-      const viFontSize = Math.round(17.2 * compactScale);
-      const enFontSize = Math.round(16 * compactScale);
+      const viFontSize = Math.round(17.5 * compactScale);
+      const enFontSize = Math.round(16.5 * compactScale);
       const teacherFontSize = Math.round(15.5 * compactScale);
       const lineStep = Math.round(21 * compactScale);
 
-      ctx.font = `700 ${viFontSize}px "Be Vietnam Pro", system-ui, sans-serif`;
+      ctx.font = `700 ${viFontSize}px ${POSTER_FONT}`;
       const viLines = wrapLines(ctx, sess.titleVi || '', maxTextW, 2);
 
-      ctx.font = `600 ${enFontSize}px "Be Vietnam Pro", system-ui, sans-serif`;
+      ctx.font = `600 ${enFontSize}px ${POSTER_FONT}`;
       const enLines = sess.titleEn ? wrapLines(ctx, sess.titleEn, maxTextW, 1) : [];
 
       const teacherLine = (sess.teacher || '').trim();
@@ -499,7 +521,7 @@ export async function renderSchedulePosterCanvas(
 
       // Line(s) 1: Vietnamese title
       ctx.fillStyle = '#25221E';
-      ctx.font = `700 ${viFontSize}px "Be Vietnam Pro", system-ui, sans-serif`;
+      ctx.font = `700 ${viFontSize}px ${POSTER_FONT}`;
       for (const line of viLines) {
         ctx.fillText(line, x + dayColW / 2, cursorY, maxTextW);
         cursorY += lineStep;
@@ -508,7 +530,7 @@ export async function renderSchedulePosterCanvas(
       // Line 2: English title
       if (enLines.length) {
         ctx.fillStyle = '#332F2A';
-        ctx.font = `600 ${enFontSize}px "Be Vietnam Pro", system-ui, sans-serif`;
+        ctx.font = `600 ${enFontSize}px ${POSTER_FONT}`;
         for (const line of enLines) {
           ctx.fillText(line, x + dayColW / 2, cursorY, maxTextW);
           cursorY += lineStep;
@@ -518,7 +540,7 @@ export async function renderSchedulePosterCanvas(
       // Line 3: Teacher name (italic muted grey-brown)
       if (teacherLine) {
         ctx.fillStyle = '#8A8378';
-        ctx.font = `italic 500 ${teacherFontSize}px "Be Vietnam Pro", system-ui, sans-serif`;
+        ctx.font = `italic 500 ${teacherFontSize}px ${POSTER_FONT}`;
         ctx.fillText(teacherLine, x + dayColW / 2, cursorY + 1, maxTextW);
       }
     });
@@ -540,16 +562,17 @@ export async function renderSchedulePosterCanvas(
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(88, 906);
-    ctx.lineTo(POSTER_W - 88, 906);
+    ctx.lineTo(BASE_W - 88, 906);
     ctx.stroke();
 
-    // Two real scannable QR codes (Consult Form + Google Maps)
+    // Two real scannable QR codes generated at crisp 2K physical resolution
     const qrSize = 136;
+    const qrRenderPx = Math.round(qrSize * POSTER_SCALE * 1.5);
     const qrY = 922;
 
     const [qrConsult, qrMaps] = await Promise.all([
-      generateQrCanvas(site.contact.consultFormUrl || site.contact.zaloHref, qrSize),
-      generateQrCanvas(site.contact.googleMapsUrl, qrSize),
+      generateQrCanvas(site.contact.consultFormUrl || site.contact.zaloHref, qrRenderPx),
+      generateQrCanvas(site.contact.googleMapsUrl, qrRenderPx),
     ]);
 
     // QR 1: Phiếu đăng ký tư vấn
@@ -564,10 +587,10 @@ export async function renderSchedulePosterCanvas(
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#24211D';
-      ctx.font = '500 22px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `500 22px ${POSTER_FONT}`;
       ctx.fillText('PHIẾU ĐĂNG', textX, qrY + 10);
       ctx.fillText('KÝ TƯ VẤN', textX, qrY + 39);
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `700 24px ${POSTER_FONT}`;
       ctx.fillText('POWER', textX, qrY + 70);
       ctx.fillText('YOGA', textX, qrY + 99);
     }
@@ -584,9 +607,9 @@ export async function renderSchedulePosterCanvas(
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#24211D';
-      ctx.font = '500 22px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `500 22px ${POSTER_FONT}`;
       ctx.fillText('ĐƯỜNG ĐẾN', textX, qrY + 26);
-      ctx.font = '700 24px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = `700 24px ${POSTER_FONT}`;
       ctx.fillText('POWER', textX, qrY + 58);
       ctx.fillText('YOGA', textX, qrY + 88);
     }
@@ -594,7 +617,7 @@ export async function renderSchedulePosterCanvas(
 
   // 10. Bottom-right Single Info Strip (Address · Phone · Brand)
   const infoY = 1046;
-  ctx.font = '500 16px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.font = `500 16px ${POSTER_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
 
@@ -611,7 +634,7 @@ export async function renderSchedulePosterCanvas(
 
   const totalInfoW =
     iconSpace + addrW + sepW + iconSpace + phoneW + sepW + iconSpace + brandW;
-  let infoX = POSTER_W - rightMargin - totalInfoW;
+  let infoX = BASE_W - rightMargin - totalInfoW;
 
   // Address
   drawFooterIconPin(ctx, infoX + 7, infoY);
