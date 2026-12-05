@@ -683,6 +683,20 @@
     ],
     "classCatalog": [
       {
+        "id": "nauli-kriya-4xfo",
+        "titleVi": "Thở Bụng Nauli",
+        "titleEn": "Nauli Kriya",
+        "defaultNote": "",
+        "defaultSeniorFriendly": false
+      },
+      {
+        "id": "108-sun-series-46x3",
+        "titleVi": "Chuỗi 108 Vòng Mặt Trời",
+        "titleEn": "108 Sun Series",
+        "defaultNote": "",
+        "defaultSeniorFriendly": false
+      },
+      {
         "id": "chuoi-xoac-ngang-udsg",
         "titleVi": "Side Split",
         "titleEn": "Chuỗi Xoạc Ngang",
