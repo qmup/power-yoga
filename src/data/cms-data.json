@@ -868,7 +868,7 @@
       {
         "id": "workshop-90",
         "titleVi": "Lớp Chuyên Sâu 90 Phút",
-        "titleEn": "",
+        "titleEn": "In-Depth Session",
         "defaultNote": "Chuyên sâu kỹ thuật 90 phút",
         "defaultSeniorFriendly": false,
         "defaultSpecial": true
@@ -944,15 +944,7 @@
         "defaultSeniorFriendly": false
       }
     ],
-    "holidays": [
-      {
-        "id": "holiday-mx6gyctx",
-        "startDay": "sat",
-        "endDay": "sun",
-        "label": "Nghỉ đi xem Doomsday",
-        "layout": "vertical"
-      }
-    ]
+    "holidays": []
   },
   "gallerySection": {
     "eyebrow": "Khoảnh khắc thực tế tại phòng tập",
