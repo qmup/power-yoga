@@ -683,11 +683,33 @@
     ],
     "classCatalog": [
       {
+        "id": "wheel-yoga-qgrn",
+        "titleVi": "Yoga cùng Vòng",
+        "titleEn": "Wheel Yoga",
+        "defaultNote": "",
+        "defaultSeniorFriendly": false
+      },
+      {
+        "id": "shoulder-opening-ponu",
+        "titleVi": "Mở Vai",
+        "titleEn": "Shoulder Opening",
+        "defaultNote": "",
+        "defaultSeniorFriendly": false
+      },
+      {
+        "id": "basic-yoga-oufk",
+        "titleVi": "Yoga Cơ Bản",
+        "titleEn": "Basic Yoga",
+        "defaultNote": "",
+        "defaultSeniorFriendly": false
+      },
+      {
         "id": "nauli-kriya-4xfo",
         "titleVi": "Thở Bụng Nauli",
         "titleEn": "Nauli Kriya",
         "defaultNote": "",
-        "defaultSeniorFriendly": false
+        "defaultSeniorFriendly": false,
+        "defaultSpecial": true
       },
       {
         "id": "108-sun-series-46x3",
