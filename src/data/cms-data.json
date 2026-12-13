@@ -303,7 +303,7 @@
             "name": "Chuỗi Năng Lượng (Power Yoga)",
             "titleVi": "Chuỗi Năng Lượng",
             "titleEn": "Power Yoga",
-            "teacher": "M. Gauri",
+            "teacher": "M. Govinda",
             "seniorFriendly": false
           },
           {
@@ -367,7 +367,7 @@
             "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
             "titleVi": "Chuỗi Nhẹ Nhàng",
             "titleEn": "Gentle Yoga",
-            "teacher": "M. Govinda",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Mềm khớp buổi sáng"
           },
@@ -443,7 +443,7 @@
             "name": "Mở Hông (Hip Opening)",
             "titleVi": "Mở Hông",
             "titleEn": "Hip Opening",
-            "teacher": "M. Govinda",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Dịu nhẹ, an toàn khớp gối"
           },
@@ -495,11 +495,11 @@
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Mở Hông (Hip Opening)",
-            "titleVi": "Mở Hông",
-            "titleEn": "Hip Opening",
-            "teacher": "M. Govinda",
-            "seniorFriendly": false,
+            "name": "Chào Mặt Trời (Sun Series)",
+            "titleVi": "Chào Mặt Trời",
+            "titleEn": "Sun Series",
+            "teacher": "M. Gauri",
+            "seniorFriendly": true,
             "note": "Mở vai & lưng êm ái"
           },
           {
@@ -560,10 +560,10 @@
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Cơ Lõi (Core Yoga)",
-            "titleVi": "Cơ Lõi",
-            "titleEn": "Core Yoga",
-            "teacher": "M. Gauri",
+            "name": "Yoga cùng Gậy (Stick Yoga)",
+            "titleVi": "Yoga cùng Gậy",
+            "titleEn": "Stick Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Thư giãn cuối ngày"
           },
@@ -676,6 +676,13 @@
       }
     ],
     "classCatalog": [
+      {
+        "id": "sun-series-qb6t",
+        "titleVi": "Chào Mặt Trời",
+        "titleEn": "Sun Series",
+        "defaultNote": "",
+        "defaultSeniorFriendly": true
+      },
       {
         "id": "wheel-yoga-qgrn",
         "titleVi": "Yoga cùng Vòng",
