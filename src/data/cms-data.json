@@ -291,39 +291,38 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
-            "titleVi": "Chuỗi Truyền Thống",
-            "titleEn": "Hatha Yoga",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Thăng Bằng (Balancing Yoga)",
+            "titleVi": "Chuỗi Thăng Bằng",
+            "titleEn": "Balancing Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
-            "note": "Chậm rãi, điều hòa hơi thở"
+            "note": "Rèn sự vững vàng"
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Yoga cùng Ghế (Chair Yoga)",
-            "titleVi": "Yoga cùng Ghế",
-            "titleEn": "Chair Yoga",
-            "teacher": "M. Gauri",
-            "seniorFriendly": false,
-            "note": "Rất nhẹ nhàng, phù hợp người đau khớp gối"
+            "name": "Yoga Cơ Bản (Basic Yoga)",
+            "titleVi": "Yoga Cơ Bản",
+            "titleEn": "Basic Yoga",
+            "teacher": "M. Govinda",
+            "seniorFriendly": false
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Chào Mặt Trăng (Moon Series)",
-            "titleVi": "Chào Mặt Trăng",
-            "titleEn": "Moon Series",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Sức Mạnh (Ashtanga Yoga)",
+            "titleVi": "Chuỗi Sức Mạnh",
+            "titleEn": "Ashtanga Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Giãn Cơ Chân (Leg Stretching)",
-            "titleVi": "Giãn Cơ Chân",
-            "titleEn": "Leg Stretching",
-            "teacher": "M. Gauri",
+            "name": "Vặn Xoắn (Twisting Yoga)",
+            "titleVi": "Vặn Xoắn",
+            "titleEn": "Twisting Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false
           },
           {
@@ -339,11 +338,12 @@
           {
             "dayKey": "sat",
             "day": "Thứ 7",
-            "name": "Mở Vai (Shoulder Opening)",
-            "titleVi": "Mở Vai",
-            "titleEn": "Shoulder Opening",
-            "teacher": "M. Gauri",
-            "seniorFriendly": false
+            "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
+            "titleVi": "Chuỗi Nhẹ Nhàng",
+            "titleEn": "Gentle Yoga",
+            "teacher": "M. Govinda",
+            "seniorFriendly": false,
+            "note": "Rất phù hợp người lớn tuổi"
           }
         ]
       },
@@ -355,40 +355,39 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Chuỗi Chuyển Động (Flow Yoga)",
-            "titleVi": "Chuỗi Chuyển Động",
-            "titleEn": "Flow Yoga",
-            "teacher": "M. Gauri",
-            "seniorFriendly": false,
-            "note": "Kết nối nhịp thở và chuyển động mềm mại"
+            "name": "Vặn Xoắn (Twisting Yoga)",
+            "titleVi": "Vặn Xoắn",
+            "titleEn": "Twisting Yoga",
+            "teacher": "M. Govinda",
+            "seniorFriendly": false
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Chuỗi Xoạc Ngang (Side Split)",
-            "titleVi": "Chuỗi Xoạc Ngang",
-            "titleEn": "Side Split",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Sức Mạnh (Ashtanga Yoga)",
+            "titleVi": "Chuỗi Sức Mạnh",
+            "titleEn": "Ashtanga Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Mềm khớp buổi sáng"
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Yoga cùng Ghế (Chair Yoga)",
-            "titleVi": "Yoga cùng Ghế",
-            "titleEn": "Chair Yoga",
-            "teacher": "M. Gauri",
+            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
+            "titleVi": "Chuỗi Truyền Thống",
+            "titleEn": "Hatha Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
-            "note": "Rất nhẹ nhàng, phù hợp người đau khớp gối"
+            "note": "Chậm rãi, điều hòa hơi thở"
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Chào Mặt Trăng (Moon Series)",
-            "titleVi": "Chào Mặt Trăng",
-            "titleEn": "Moon Series",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Thăng Bằng (Balancing Yoga)",
+            "titleVi": "Chuỗi Thăng Bằng",
+            "titleEn": "Balancing Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Chậm rãi, chuẩn hơi thở"
           },
@@ -405,21 +404,22 @@
           {
             "dayKey": "sat",
             "day": "Thứ 7",
-            "name": "Giãn Cơ Chân (Leg Stretching)",
-            "titleVi": "Giãn Cơ Chân",
-            "titleEn": "Leg Stretching",
-            "teacher": "M. Gauri",
+            "name": "Chuỗi 108 Vòng Mặt Trời (108 Sun Series)",
+            "titleVi": "Chuỗi 108 Vòng Mặt Trời",
+            "titleEn": "108 Sun Series",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Nhẹ nhàng vai gáy"
           },
           {
             "dayKey": "sun",
             "day": "Chủ Nhật",
-            "name": "Yoga Võng (Aerial Yoga)",
-            "titleVi": "Yoga Võng",
-            "titleEn": "Aerial Yoga",
-            "teacher": "M. Govinda",
-            "seniorFriendly": false
+            "name": "Chuỗi Phối Hợp (Mix Yoga)",
+            "titleVi": "Chuỗi Phối Hợp",
+            "titleEn": "Mix Yoga",
+            "teacher": "M. Gauri",
+            "seniorFriendly": false,
+            "note": "Cân bằng toàn thân"
           }
         ]
       },
@@ -431,40 +431,39 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Giãn Toàn Thân (Stretching Yoga)",
-            "titleVi": "Giãn Toàn Thân",
-            "titleEn": "Stretching Yoga",
-            "teacher": "M. Gauri",
+            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
+            "titleVi": "Chuỗi Truyền Thống",
+            "titleEn": "Hatha Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
-            "note": "Mềm khớp, thả lỏng cơ"
+            "note": "Chậm rãi, điều hòa hơi thở"
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Yoga cùng Tạ (Dumbbell Yoga)",
-            "titleVi": "Yoga cùng Tạ",
-            "titleEn": "Dumbbell Yoga",
-            "teacher": "M. Govinda",
+            "name": "Cơ Lõi (Core Yoga)",
+            "titleVi": "Cơ Lõi",
+            "titleEn": "Core Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Dịu nhẹ, an toàn khớp gối"
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Yoga cùng Gậy (Stick Yoga)",
-            "titleVi": "Yoga cùng Gậy",
-            "titleEn": "Stick Yoga",
-            "teacher": "M. Gauri",
-            "seniorFriendly": false,
-            "note": "Mở vai & lưng êm ái với gậy gỗ"
+            "name": "Vặn Xoắn (Twisting Yoga)",
+            "titleVi": "Vặn Xoắn",
+            "titleEn": "Twisting Yoga",
+            "teacher": "M. Govinda",
+            "seniorFriendly": false
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Chuỗi Kết Nối (Vinyasa Yoga)",
-            "titleVi": "Chuỗi Kết Nối",
-            "titleEn": "Vinyasa Yoga",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Sức Mạnh (Ashtanga Yoga)",
+            "titleVi": "Chuỗi Sức Mạnh",
+            "titleEn": "Ashtanga Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Nhẹ nhàng, dễ theo"
           },
@@ -488,41 +487,41 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
-            "titleVi": "Chuỗi Nhẹ Nhàng",
-            "titleEn": "Gentle Yoga",
-            "teacher": "M. Gauri",
+            "name": "Mở Lưng (Back Bend)",
+            "titleVi": "Mở Lưng",
+            "titleEn": "Back Bend",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Chậm rãi, dễ tiếp cận"
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Chuỗi Xoạc Dọc (Front Split)",
-            "titleVi": "Chuỗi Xoạc Dọc",
-            "titleEn": "Front Split",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
+            "titleVi": "Chuỗi Truyền Thống",
+            "titleEn": "Hatha Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Mở vai & lưng êm ái"
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Yoga cùng Bóng (Ball Yoga)",
-            "titleVi": "Yoga cùng Bóng",
-            "titleEn": "Ball Yoga",
-            "teacher": "M. Gauri",
-            "seniorFriendly": false,
-            "note": "Tăng thăng bằng và thư giãn cột sống"
+            "name": "Yoga Cơ Bản (Basic Yoga)",
+            "titleVi": "Yoga Cơ Bản",
+            "titleEn": "Basic Yoga",
+            "teacher": "M. Govinda",
+            "seniorFriendly": false
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Vặn Xoắn (Twisting Yoga)",
-            "titleVi": "Vặn Xoắn",
-            "titleEn": "Twisting Yoga",
-            "teacher": "M. Govinda",
-            "seniorFriendly": false
+            "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
+            "titleVi": "Chuỗi Nhẹ Nhàng",
+            "titleEn": "Gentle Yoga",
+            "teacher": "M. Gauri",
+            "seniorFriendly": false,
+            "note": "Rất phù hợp người lớn tuổi"
           },
           {
             "dayKey": "fri",
@@ -555,41 +554,42 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Yoga cùng Tạ (Dumbbell Yoga)",
-            "titleVi": "Yoga cùng Tạ",
-            "titleEn": "Dumbbell Yoga",
-            "teacher": "M. Govinda",
-            "seniorFriendly": false
+            "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
+            "titleVi": "Chuỗi Nhẹ Nhàng",
+            "titleEn": "Gentle Yoga",
+            "teacher": "M. Gauri",
+            "seniorFriendly": false,
+            "note": "Rất phù hợp người lớn tuổi"
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Giãn Cơ Chân (Leg Stretching)",
-            "titleVi": "Giãn Cơ Chân",
-            "titleEn": "Leg Stretching",
-            "teacher": "M. Gauri",
+            "name": "Vặn Xoắn (Twisting Yoga)",
+            "titleVi": "Vặn Xoắn",
+            "titleEn": "Twisting Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Thư giãn cuối ngày"
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Yoga cùng Gạch (Block Yoga)",
-            "titleVi": "Yoga cùng Gạch",
-            "titleEn": "Block Yoga",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Thăng Bằng (Balancing Yoga)",
+            "titleVi": "Chuỗi Thăng Bằng",
+            "titleEn": "Balancing Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
-            "note": "Hỗ trợ nâng đỡ khớp an toàn cùng gạch yoga"
+            "note": "Rèn sự vững vàng"
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Yoga cùng Bóng (Ball Yoga)",
-            "titleVi": "Yoga cùng Bóng",
-            "titleEn": "Ball Yoga",
-            "teacher": "M. Gauri",
+            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
+            "titleVi": "Chuỗi Truyền Thống",
+            "titleEn": "Hatha Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
-            "note": "Tăng thăng bằng và thư giãn cột sống"
+            "note": "Chậm rãi, điều hòa hơi thở"
           },
           {
             "dayKey": "fri",
@@ -604,20 +604,20 @@
           {
             "dayKey": "sat",
             "day": "Thứ 7",
-            "name": "Chuỗi Truyền Thống (Hatha Yoga)",
-            "titleVi": "Chuỗi Truyền Thống",
-            "titleEn": "Hatha Yoga",
-            "teacher": "M. Gauri",
+            "name": "Mở Lưng (Back Bend)",
+            "titleVi": "Mở Lưng",
+            "titleEn": "Back Bend",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Nhẹ nhàng cuối tuần"
           },
           {
             "dayKey": "sun",
             "day": "Chủ Nhật",
-            "name": "Yoga Võng (Aerial Yoga)",
-            "titleVi": "Yoga Võng",
-            "titleEn": "Aerial Yoga",
-            "teacher": "M. Govinda",
+            "name": "Cơ Lõi (Core Yoga)",
+            "titleVi": "Cơ Lõi",
+            "titleEn": "Core Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false
           }
         ]
@@ -630,40 +630,40 @@
           {
             "dayKey": "mon",
             "day": "Thứ 2",
-            "name": "Yoga cùng Gậy (Stick Yoga)",
-            "titleVi": "Yoga cùng Gậy",
-            "titleEn": "Stick Yoga",
-            "teacher": "M. Govinda",
+            "name": "Cơ Lõi (Core Yoga)",
+            "titleVi": "Cơ Lõi",
+            "titleEn": "Core Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Thả lỏng cơ trước khi ngủ"
           },
           {
             "dayKey": "tue",
             "day": "Thứ 3",
-            "name": "Yoga cùng Gạch (Block Yoga)",
-            "titleVi": "Yoga cùng Gạch",
-            "titleEn": "Block Yoga",
-            "teacher": "M. Gauri",
+            "name": "Mở Lưng (Back Bend)",
+            "titleVi": "Mở Lưng",
+            "titleEn": "Back Bend",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Êm dịu giúp ngủ ngon"
           },
           {
             "dayKey": "wed",
             "day": "Thứ 4",
-            "name": "Chuỗi Kết Nối (Vinyasa Yoga)",
-            "titleVi": "Chuỗi Kết Nối",
-            "titleEn": "Vinyasa Yoga",
-            "teacher": "M. Govinda",
+            "name": "Chuỗi Nhẹ Nhàng (Gentle Yoga)",
+            "titleVi": "Chuỗi Nhẹ Nhàng",
+            "titleEn": "Gentle Yoga",
+            "teacher": "M. Gauri",
             "seniorFriendly": false,
             "note": "Dịu nhẹ, thư thái"
           },
           {
             "dayKey": "thu",
             "day": "Thứ 5",
-            "name": "Mở Vai (Shoulder Opening)",
-            "titleVi": "Mở Vai",
-            "titleEn": "Shoulder Opening",
-            "teacher": "M. Gauri",
+            "name": "Vặn Xoắn (Twisting Yoga)",
+            "titleVi": "Vặn Xoắn",
+            "titleEn": "Twisting Yoga",
+            "teacher": "M. Govinda",
             "seniorFriendly": false,
             "note": "Mở vai an toàn với gậy gỗ"
           },
@@ -978,7 +978,15 @@
         "defaultSeniorFriendly": false
       }
     ],
-    "holidays": []
+    "holidays": [
+      {
+        "id": "holiday-my4bwmu6",
+        "startDay": "fri",
+        "endDay": "fri",
+        "label": "HAPPY NEW YEAR 2027",
+        "layout": "vertical"
+      }
+    ]
   },
   "gallerySection": {
     "eyebrow": "Khoảnh khắc thực tế tại phòng tập",
